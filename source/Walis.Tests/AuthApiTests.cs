@@ -320,7 +320,7 @@ public class AuthApiTests(WalisApiFactory factory) : IClassFixture<WalisApiFacto
     }
 
     [Fact]
-    public async Task ProductionReverseProxyModeIssuesSecureCookieAndHsts()
+    public async Task ForcedSecureCookiesDoNotClaimPlaintextIsHttps()
     {
         await using var isolated = new WalisApiFactory
         {
@@ -342,7 +342,32 @@ public class AuthApiTests(WalisApiFactory factory) : IClassFixture<WalisApiFacto
             setup.Headers.GetValues("Set-Cookie"),
             value => value.StartsWith("walis_session=", StringComparison.Ordinal));
         Assert.Contains("secure", sessionCookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("max-age=31536000", setup.Headers.GetValues("Strict-Transport-Security").Single());
+        Assert.False(setup.Headers.Contains("Strict-Transport-Security"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ForwardedHttpsIsAcceptedOnlyFromTrustedProxies(bool trusted)
+    {
+        await using var isolated = new WalisApiFactory
+        {
+            HostEnvironment = Environments.Production,
+            RequireSetupCode = false,
+            RequireHttps = true,
+            ForceSecureCookies = true,
+            TrustedProxies = trusted ? "203.0.113.10" : null
+        };
+        var remote = isolated.CreateRemoteAnonymousClient();
+        remote.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+        var response = await remote.GetAsync("/api/auth/status");
+        Assert.Equal(trusted ? HttpStatusCode.OK : HttpStatusCode.UpgradeRequired, response.StatusCode);
+        Assert.Equal(trusted, response.Headers.Contains("Strict-Transport-Security"));
+
+        remote.DefaultRequestHeaders.Remove("X-Forwarded-Proto");
+        var https = await remote.GetAsync("https://localhost/api/auth/status");
+        Assert.Equal(HttpStatusCode.OK, https.StatusCode);
+        Assert.True(https.Headers.Contains("Strict-Transport-Security"));
     }
 
     [Fact]

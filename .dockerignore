@@ -17,3 +17,8 @@ source/Walis.Runner
 source/Walis.Tests
 source/Walis.Mcp
 source/walis-plugin-sdk
+
+# Local Docker test secrets and generated evidence never enter build context.
+docker/.local
+docker/evidence
+docker/.env

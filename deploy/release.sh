@@ -27,9 +27,9 @@ SIGN=1
 SIGNING_KEY="${WALIS_SIGNING_KEY:-${HOME}/.config/walis/release-signing.key}"
 PUBLIC_KEY="${REPO_ROOT}/deploy/release-signing.pub"
 
-# The oldest .NET runtime an archive may embed. 10.0.13 fixes the October 2026 Kestrel advisories (CVE-2026-88092 and
-# CVE-2026-70188 among 17); raise it when a newer servicing release fixes something that matters.
-MIN_RUNTIME="10.0.13"
+# The oldest .NET runtime an archive may embed. 10.0.14 includes the October 25, 2026 out-of-band security fixes,
+# including CVE-2026-111497 and the completed SocketAsyncEventArgs fix. Self-contained releases must bundle it.
+MIN_RUNTIME="10.0.14"
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}"
 
@@ -100,6 +100,21 @@ for target in ${TARGETS}; do
         exit 1
     fi
 done
+
+if [ -z "${VERSION}" ]; then
+    VERSION="$(git -C "${REPO_ROOT}" describe --tags --always --dirty 2>/dev/null || true)"
+    [ -n "${VERSION}" ] || VERSION="$(date +%Y%m%d)"
+fi
+
+# VERSION goes into both the staging path and the output file name; accepting ../ would let the later rm -rf stage escape
+# the random staging root. Even though the version usually comes from a git tag, CLI/CI input must still be validated independently.
+case "${VERSION}" in
+    ""|.|..|*[!A-Za-z0-9._+-]*)
+        echo "版本只能包含 ASCII 英數、點、底線、加號與連字號。" >&2
+        exit 1
+        ;;
+esac
+[ "${#VERSION}" -le 100 ] || { echo "版本字串不可超過 100 個字元。" >&2; exit 1; }
 
 command -v dotnet >/dev/null 2>&1 || { echo "找不到 dotnet，請先安裝 .NET 10 SDK。" >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "找不到 python3（檢查 runtimeconfig.json 要用）。" >&2; exit 1; }
@@ -180,21 +195,6 @@ if [ "${SIGN}" = "1" ]; then
     [ "${DERIVED}" = "$(tr -d '\n' < "${PUBLIC_KEY}")" ] ||
         { echo "私鑰 ${SIGNING_KEY} 與 ${PUBLIC_KEY} 不是同一對金鑰。" >&2; exit 1; }
 fi
-
-if [ -z "${VERSION}" ]; then
-    VERSION="$(git -C "${REPO_ROOT}" describe --tags --always --dirty 2>/dev/null || true)"
-    [ -n "${VERSION}" ] || VERSION="$(date +%Y%m%d)"
-fi
-
-# VERSION goes into both the staging path and the output file name; accepting ../ would let the later rm -rf stage escape
-# the random staging root. Even though the version usually comes from a git tag, CLI/CI input must still be validated independently.
-case "${VERSION}" in
-    ""|.|..|*[!A-Za-z0-9._+-]*)
-        echo "版本只能包含 ASCII 英數、點、底線、加號與連字號。" >&2
-        exit 1
-        ;;
-esac
-[ "${#VERSION}" -le 100 ] || { echo "版本字串不可超過 100 個字元。" >&2; exit 1; }
 
 # MSBuild's Version only accepts the 1.2.3.4 form, which git describe output usually is not.
 ASSEMBLY_VERSION_ARG=""

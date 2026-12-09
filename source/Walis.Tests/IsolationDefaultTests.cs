@@ -64,6 +64,27 @@ public class IsolationDefaultTests
         Assert.Equal(allowed, payload.GetProperty("settings").GetProperty("allowUnisolatedBuilds").GetBoolean());
     }
 
+    [Theory]
+    [InlineData("Production", null, "8080", null, false)]
+    [InlineData("Production", null, null, "8443", false)]
+    [InlineData("Production", "", "8080;8081", "8443", false)]
+    [InlineData("Production", "http://127.0.0.1:11120", "8080", "8443", true)]
+    [InlineData("Production", "http://+:11120", null, null, false)]
+    [InlineData("Test", null, "8080", "8443", true)]
+    public async Task PortOnlyBindingsUseTheSameSafeStartupDefault(
+        string environment, string? urls, string? httpPorts, string? httpsPorts, bool allowed)
+    {
+        await using var factory = new WalisApiFactory
+        {
+            HostEnvironment = environment,
+            ListeningUrls = urls,
+            HttpPorts = httpPorts,
+            HttpsPorts = httpsPorts
+        };
+        var settings = await factory.Services.GetRequiredService<ISettingsRepository>().GetAsync();
+        Assert.Equal(allowed, settings.AllowUnisolatedBuilds);
+    }
+
     [Fact]
     public async Task StoredSettingsAreNotChangedByTheStartupDefault()
     {

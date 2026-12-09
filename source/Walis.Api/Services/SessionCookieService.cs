@@ -195,11 +195,8 @@ public static class SessionCookieService
     /// <summary>Whether the API knows the external transport is protected by TLS; shared by transport protection and HSTS.</summary>
     public static bool IsExternallySecure(HttpContext context)
     {
-        if (context.Request.IsHttps) return true;
-
-        var configuration = context.RequestServices.GetRequiredService<IConfiguration>();
-        var configured = configuration["WALIS_SECURE_COOKIES"] ??
-                         configuration["Security:ForceSecureCookies"];
-        return bool.TryParse(configured, out var forced) && forced;
+        // ForwardedHeaders runs first and only accepts explicitly trusted proxies.
+        // A cookie policy cannot establish that this request travelled over TLS.
+        return context.Request.IsHttps;
     }
 }

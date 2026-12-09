@@ -37,6 +37,13 @@ public sealed class JobRepository(IDbConnectionFactory connectionFactory, ISecre
                                         j.Name AS JobName, j.Project AS JobProject
                                         """;
 
+    // Applied both when selecting a candidate and in the atomic Queued -> Running update.
+    // A newly reserved runner must not execute older operator work or let it block eligible admin work.
+    private const string RunnerRoleAllowsBuildSql = """
+        (NOT EXISTS (SELECT 1 FROM Runners rr WHERE rr.Name = @RunnerName AND rr.MinimumRunRole = 'admin')
+         OR EXISTS (SELECT 1 FROM Jobs rj WHERE rj.Id = Builds.JobId AND rj.RunRole = 'admin'))
+        """;
+
     private readonly ISqlDialect _dialect = connectionFactory.Dialect;
 
     /// <summary>
@@ -502,7 +509,8 @@ public sealed class JobRepository(IDbConnectionFactory connectionFactory, ISecre
                    UPDATE Builds
                    SET Status = @Status, StartedAt = @StartedAt, RunnerName = @RunnerName, Node = @Node,
                        Log = {_dialect.Concat("Log", "@Message")}
-                   WHERE Id = @Id AND Status = @Queued;
+                   WHERE Id = @Id AND Status = @Queued
+                     AND {RunnerRoleAllowsBuildSql};
                    """;
 
         using var connection = connectionFactory.Create();
@@ -1065,6 +1073,7 @@ public sealed class JobRepository(IDbConnectionFactory connectionFactory, ISecre
                    SELECT Id FROM Builds{_dialect.SkipLockedHint}
                    WHERE Status = @Queued AND RunnerName = @RunnerName
                      AND {NotBlockedByConcurrencySql}
+                     AND {RunnerRoleAllowsBuildSql}
                    ORDER BY QueuedAt
                    {_dialect.Limit("1")}{_dialect.SkipLockedSuffix}
                    """;
@@ -1099,6 +1108,7 @@ public sealed class JobRepository(IDbConnectionFactory connectionFactory, ISecre
                    SELECT Id FROM Builds{_dialect.SkipLockedHint}
                    WHERE Status = @Queued AND (RunnerName IS NULL OR RunnerName = @RunnerName)
                      AND {NotBlockedByConcurrencySql}
+                     AND {RunnerRoleAllowsBuildSql}
                    ORDER BY QueuedAt
                    {_dialect.Limit("1")}{_dialect.SkipLockedSuffix}
                    """;

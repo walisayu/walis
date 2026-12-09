@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import MetricRing from '../components/MetricRing.vue'
 import { useI18n } from 'vue-i18n'
 import TablePagination from '../components/TablePagination.vue'
 import PageActions from '../components/PageActions.vue'
@@ -512,18 +513,8 @@ onMounted(async () => {
                   {{ data.posture.passedChecks }} / {{ data.posture.totalChecks }}
                 </div>
               </div>
-              <span
-                class="p-2 rounded"
-                :class="
-                  data.posture.dangerChecks > 0
-                    ? 'bg-danger bg-opacity-10 text-danger'
-                    : data.posture.warnChecks > 0
-                      ? 'bg-warning bg-opacity-10 text-warning'
-                      : 'bg-success bg-opacity-10 text-success'
-                "
-              >
-                <CIcon icon="cil-check-circle" size="xl" />
-              </span>
+              <MetricRing :value="data.posture.totalChecks ? data.posture.passedChecks / data.posture.totalChecks * 100 : 0"
+                :color="data.posture.dangerChecks ? 'var(--bad)' : data.posture.warnChecks ? 'var(--warn)' : 'var(--ok)'" />
             </div>
             <div class="small text-body-secondary mt-2">
               {{

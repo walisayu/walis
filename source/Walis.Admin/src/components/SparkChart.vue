@@ -4,7 +4,7 @@ import { Chart, registerables } from 'chart.js'
 
 Chart.register(...registerables)
 
-const props = defineProps<{ values: number[]; kind?: 'line' | 'bar'; fill?: boolean }>()
+const props = defineProps<{ values: number[]; kind?: 'line' | 'bar'; fill?: boolean; tone?: string }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 let chart: Chart | null = null
@@ -15,6 +15,7 @@ function build(): void {
   }
 
   chart?.destroy()
+  const color = getComputedStyle(document.documentElement).getPropertyValue(props.tone ?? '--accent').trim()
 
   chart = new Chart(canvas.value, {
     type: props.kind ?? 'line',
@@ -22,9 +23,9 @@ function build(): void {
       labels: props.values.map((_, index) => String(index)),
       datasets: [
         {
-          backgroundColor: props.fill || props.kind === 'bar' ? 'rgba(255,255,255,.2)' : 'transparent',
-          borderColor: 'rgba(255,255,255,.55)',
-          pointBackgroundColor: 'rgba(255,255,255,.85)',
+          backgroundColor: props.fill || props.kind === 'bar' ? color + '42' : 'transparent',
+          borderColor: color,
+          pointBackgroundColor: color,
           data: props.values,
           fill: props.fill ?? false,
           barPercentage: 0.6
@@ -43,8 +44,14 @@ function build(): void {
   })
 }
 
-onMounted(build)
-onBeforeUnmount(() => chart?.destroy())
+onMounted(() => {
+  build()
+  document.documentElement.addEventListener('ColorSchemeChange', build)
+})
+onBeforeUnmount(() => {
+  document.documentElement.removeEventListener('ColorSchemeChange', build)
+  chart?.destroy()
+})
 watch(() => props.values, build, { deep: true })
 </script>
 

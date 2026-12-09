@@ -32,8 +32,8 @@ function build(): void {
       datasets: [
         {
           label: t('建置次數'),
-          backgroundColor: `rgba(${style('--cui-info-rgb')}, .1)`,
-          borderColor: style('--cui-info'),
+          backgroundColor: style('--accent') + '19',
+          borderColor: style('--accent'),
           pointHoverBackgroundColor: '#fff',
           borderWidth: 2,
           fill: true,
@@ -41,14 +41,14 @@ function build(): void {
         },
         {
           label: t('成功'),
-          borderColor: style('--cui-success'),
+          borderColor: style('--ok'),
           pointHoverBackgroundColor: '#fff',
           borderWidth: 2,
           data: props.trend.map((item) => item.succeeded)
         },
         {
           label: t('失敗'),
-          borderColor: style('--cui-danger'),
+          borderColor: style('--bad'),
           pointHoverBackgroundColor: '#fff',
           borderWidth: 2,
           data: props.trend.map((item) => item.failed)

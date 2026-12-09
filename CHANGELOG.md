@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.2.0 — 2026-12-09
+
+- Update vue-i18n to 11.4.22 to address translation sanitization advisories.
+- The admin UI opens in dark mode on first use and remembers your theme preference.
+- The dashboard and build details show individual pipeline steps, with the running step brought into view. Build logs highlight timestamps and level markers.
+- Dashboard metrics, runner utilization, security checks and schedule states use the updated visual design.
+
+## 1.1.2 — 2026-11-03
+
+- Require .NET SDK 10.0.403 and bundle .NET 10.0.14 or later, including the October 25 out-of-band security fixes. Refresh the pinned SDK and ASP.NET container images. See the [Microsoft announcement](https://devblogs.microsoft.com/dotnet/dotnet-october-2026-oob-security-updates/).
+
+- Replace the lost release signing key for v1.1.2 and later. The replacement is not cross-signed by the old key; download a fresh installer and verify the new public-key fingerprint. The legacy key remains valid only for explicitly selected v1.0.2, v1.0.3, v1.1.0 and v1.1.1 artifacts.
+
+- Bound Groovy parser recursion and check available stack space before descending. Excessively nested Jenkinsfiles, including scripts embedded in config.xml, now return HTTP 400 instead of risking a process-wide stack overflow.
+- Keep OTP enrollment active when its stored secret is missing, malformed, or encrypted with another key. Password-only sign-in cannot bypass the second factor; recovery codes remain available.
+- Enforce `Security:RequireHttps` from the actual request scheme after trusted-proxy processing. `WALIS_SECURE_COOKIES` / `Security:ForceSecureCookies` only control cookie flags and no longer establish HTTPS or enable HSTS on plaintext responses.
+- Recheck a runner's current minimum role during the atomic queued-to-running transition. Older operator builds remain queued after a runner is reserved for administrators, while eligible administrator builds can still proceed.
+- Include `HTTP_PORTS` and `HTTPS_PORTS` when choosing a fresh Production database's isolation default. Explicit `urls` retain precedence; existing stored settings are unchanged.
+
+- Refresh the admin UI translation catalog and interpolate uncatalogued source messages; update vue-i18n to the patched dependency version.
+- Refresh the pinned frontend container image and explicitly install the runtime zlib package.
+- Release checks reject invalid versions before toolchain/signing setup, and installer synchronization uses portable temporary-file templates.
+
 ## 1.1.1 — 2026-10-24
 
 - The header search button no longer throws `Cannot read properties of undefined (reading 'toLowerCase')` on pages with password fields. CoreUI's `CSearchButton` read `event.key` on every keyboard event, and Chrome's password autofill sends keyboard events without a key; the header now uses its own button with the same look.

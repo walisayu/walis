@@ -178,7 +178,9 @@ builder.Services.AddSingleton<IDbConnectionFactory>(_ =>
 // job on an unisolated runner reads every secret. Settings already stored keep whatever they say.
 var allowUnisolatedByDefault = BuildIsolationPolicy.AllowsUnisolatedBuildsByDefault(
     builder.Environment.IsProduction(),
-    builder.Configuration["urls"] ?? builder.Configuration["ASPNETCORE_URLS"]);
+    builder.Configuration["urls"] ?? builder.Configuration["ASPNETCORE_URLS"],
+    builder.Configuration["http_ports"] ?? builder.Configuration["ASPNETCORE_HTTP_PORTS"],
+    builder.Configuration["https_ports"] ?? builder.Configuration["ASPNETCORE_HTTPS_PORTS"]);
 builder.Services.AddSingleton<IDatabaseInitializer>(provider =>
     new DatabaseInitializer(provider.GetRequiredService<IDbConnectionFactory>())
     {

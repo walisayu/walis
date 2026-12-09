@@ -36,8 +36,8 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
-GENERATED="$(mktemp -t walis-install-sh)"
-ONLINE="$(mktemp -t walis-install-sh-online)"
+GENERATED="$(mktemp -t walis-install-sh.XXXXXXXXXX)"
+ONLINE="$(mktemp -t walis-install-sh-online.XXXXXXXXXX)"
 trap 'rm -f "$GENERATED" "$ONLINE"' EXIT
 
 {

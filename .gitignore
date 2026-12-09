@@ -21,3 +21,5 @@ internal/credentials.local.md
 /Library/
 /.walis-shell/
 MEMORY.md
+
+/.claude/

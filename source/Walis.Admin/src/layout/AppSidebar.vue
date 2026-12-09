@@ -47,7 +47,7 @@ const system = computed<NavEntry[]>(() => [
 
 <template>
   <CSidebar
-    class="border-end"
+    class="side-col border-end"
     color-scheme="dark"
     position="fixed"
     :unfoldable="app.sidebarUnfoldable"

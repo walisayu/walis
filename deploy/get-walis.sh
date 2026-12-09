@@ -27,6 +27,12 @@ SKIP_SIGNATURE=0
 # a hash alone would only prove the two files were replaced together. The same key is deploy/release-signing.pub in the
 # repository; its SHA-256 fingerprint (of the DER public key) is printed in README → Verifying downloads.
 RELEASE_PUBLIC_KEY='-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEALCUghQfE08eEaTVFvnw7P373G4WkBmGx6xtsKiChZ7E=
+-----END PUBLIC KEY-----'
+
+# The lost legacy key is retained only for explicitly named historical releases.
+# Never use it to authenticate latest.json or a new release.
+RELEASE_LEGACY_PUBLIC_KEY='-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAHS8hZuM6dlOGoaQ8GvLIgIMp2j2sr6qcKRvpQjQhofg=
 -----END PUBLIC KEY-----'
 
@@ -129,7 +135,13 @@ verify_signature() {
 
     command -v openssl >/dev/null 2>&1 ||
         die "找不到 openssl，無法驗證發行檔簽章。請安裝 OpenSSL 1.1.1 以上；緊急時可加 --insecure-skip-signature 並自行比對校驗碼。"
-    printf '%s\n' "${RELEASE_PUBLIC_KEY}" > "${WORK}/release-signing.pub"
+    VERIFY_PUBLIC_KEY="${RELEASE_PUBLIC_KEY}"
+    if [ "$3" = "SHA256SUMS.txt" ]; then
+        case "${VERSION}" in
+            v1.0.2|v1.0.3|v1.1.0|v1.1.1) VERIFY_PUBLIC_KEY="${RELEASE_LEGACY_PUBLIC_KEY}" ;;
+        esac
+    fi
+    printf '%s\n' "${VERIFY_PUBLIC_KEY}" > "${WORK}/release-signing.pub"
 
     # An openssl that cannot parse the Ed25519 key would fail verification for the wrong reason and look like a tampered file.
     # macOS ships LibreSSL, which is one of those; OpenSSL ≥ 1.1.1 (every current Linux) is fine.

@@ -45,6 +45,9 @@ public sealed class WalisApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     /// <summary>The <c>urls</c> value the server would bind; decides the isolation default of a fresh database.</summary>
     public string? ListeningUrls { get; init; }
+    public string? HttpPorts { get; init; }
+    public string? HttpsPorts { get; init; }
+    public string? TrustedProxies { get; init; }
 
     public Task InitializeAsync()
     {
@@ -95,7 +98,10 @@ public sealed class WalisApiFactory : WebApplicationFactory<Program>, IAsyncLife
                 // The per-source sign-in ceiling is exercised by its own test; the fixtures sign in far more often than a person.
                 ["Security:AuthRateLimitPerMinute"] = AuthRateLimitPerMinute?.ToString() ?? "100000",
                 ["Walis:ActionPacks:0"] = ActionPackRoot,
-                ["urls"] = ListeningUrls
+                ["urls"] = ListeningUrls,
+                ["http_ports"] = HttpPorts,
+                ["https_ports"] = HttpsPorts,
+                ["Security:TrustedProxies"] = TrustedProxies
             }));
         builder.ConfigureServices(services =>
         {

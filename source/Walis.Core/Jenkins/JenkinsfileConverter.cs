@@ -9,7 +9,8 @@ namespace Walis.Core.Jenkins;
 ///     Converts a Jenkinsfile (declarative or scripted) into a Walis job draft: stage -> step, parallel -> parallel steps,
 ///     post -> run condition, parameters -> build parameters, environment/credentials -> environment variables,
 ///     triggers -> trigger kind, options -> timeout/retry/no concurrency, build job -> downstream jobs.
-///     Anything without a mapping is left as a comment with a warning; a piece of Groovy logic never makes the whole file give up.
+///     Anything without a mapping is left as a comment with a warning. Excessive parser nesting is rejected with
+///     <see cref="GroovyParseLimitException" /> before conversion.
 /// </summary>
 public sealed partial class JenkinsfileConverter
 {

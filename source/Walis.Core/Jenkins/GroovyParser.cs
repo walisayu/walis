@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Walis.Core.Jenkins;
@@ -5,10 +6,14 @@ namespace Walis.Core.Jenkins;
 /// <summary>
 ///     A parser for the Groovy subset used in Jenkinsfiles. The goal is not to understand Groovy but to pull out
 ///     DSL structures like <c>name(args) { body }</c>; anything else is kept verbatim as <see cref="GroovyRaw" />,
-///     so the converter can warn instead of failing the whole file. Never throws.
+///     so the converter can warn instead of failing the whole file. Excessive nesting throws
+///     <see cref="GroovyParseLimitException" /> before it can exhaust the process stack.
 /// </summary>
 public static class GroovyParser
 {
+    /// <summary>Maximum active block/expression parser scopes, including the root block.</summary>
+    public const int MaximumParseDepth = 64;
+
     public static IReadOnlyList<GroovyNode> Parse(string source)
     {
         var tokens = GroovyTokenizer.Tokenize(source);
@@ -25,6 +30,17 @@ public static class GroovyParser
         ];
 
         private int _position;
+        private int _depth;
+
+        private void EnterScope()
+        {
+            // Both expression recursion and closure/block recursion share this budget.
+            // Keep the exception separate from ParseException: syntax recovery must not swallow a resource limit.
+            if (_depth >= MaximumParseDepth || !RuntimeHelpers.TryEnsureSufficientExecutionStack())
+                throw new GroovyParseLimitException();
+
+            _depth++;
+        }
 
         private GroovyToken Current => tokens[Math.Min(_position, tokens.Count - 1)];
 
@@ -36,6 +52,19 @@ public static class GroovyParser
         }
 
         public List<GroovyNode> ParseBlock(bool untilClose)
+        {
+            EnterScope();
+            try
+            {
+                return ParseBlockCore(untilClose);
+            }
+            finally
+            {
+                _depth--;
+            }
+        }
+
+        private List<GroovyNode> ParseBlockCore(bool untilClose)
         {
             var nodes = new List<GroovyNode>();
 
@@ -250,6 +279,19 @@ public static class GroovyParser
         }
 
         private GroovyValue ParseExpression()
+        {
+            EnterScope();
+            try
+            {
+                return ParseExpressionCore();
+            }
+            finally
+            {
+                _depth--;
+            }
+        }
+
+        private GroovyValue ParseExpressionCore()
         {
             var start = _position;
             var value = ParsePrimary();
@@ -579,6 +621,15 @@ public static class GroovyParser
     }
 
     private sealed class ParseException : Exception;
+}
+
+/// <summary>A controlled import rejection, never a syntax-recovery signal.</summary>
+public sealed class GroovyParseLimitException : Exception
+{
+    public GroovyParseLimitException()
+        : base("Jenkinsfile 巢狀結構過深，請減少括號、函式呼叫或區塊的巢狀層數。")
+    {
+    }
 }
 
 public enum GroovyTokenKind

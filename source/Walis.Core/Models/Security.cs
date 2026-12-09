@@ -43,7 +43,8 @@ public sealed class WalisUser
     public DateTime CreatedAt { get; init; }
     public DateTime? LastLoginAt { get; init; }
 
-    public bool HasOtp => !string.IsNullOrWhiteSpace(TotpSecret) && TotpEnabledAt is not null;
+    // Enrollment remains enabled when a node cannot decrypt the secret. Never downgrade to password-only login.
+    public bool HasOtp => TotpEnabledAt is not null;
 }
 
 public sealed record UserDraft(string Username, string DisplayName, string Password, string Role);

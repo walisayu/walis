@@ -11,8 +11,8 @@ export { sourceGroups }
 export const sourceStrings = Object.keys(sourceGroups)
 
 /**
- * The source locale also needs a "source to source" dictionary: vue-i18n only compiles a message when the dictionary hits,
- * and without this mapping parameters like {name} are not substituted under Traditional Chinese.
+ * Keep catalogued source messages available for locale fallback and translation management.
+ * fallbackFormat below also interpolates source text that has not yet reached the catalog.
  */
 const source: Record<string, string> = Object.fromEntries(sourceStrings.map((text) => [text, text]))
 
@@ -32,6 +32,8 @@ export const i18n = createI18n({
   legacy: false,
   locale: storedLocale(),
   fallbackLocale: SOURCE_LOCALE,
+  // Source text is the key: interpolate it even when no dictionary contains the message.
+  fallbackFormat: true,
   messages: {
     [SOURCE_LOCALE]: { ...source },
     en: { ...en },

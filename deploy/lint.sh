@@ -122,6 +122,12 @@ if [ -z "$embedded_key" ] || [ "$embedded_key" != "$committed_key" ]; then
     echo "安全測試失敗：get-walis 內嵌的公鑰與 deploy/release-signing.pub 不一致。" >&2
     FAILED=1
 fi
+# Check the legacy key boundary with disposable fixtures, without using any release private key.
+if ! python3 "$ROOT/tests/signature-rotation.py" "$ROOT"; then
+    echo "安全測試失敗：發行金鑰版本範圍或簽章驗證不正確。" >&2
+    FAILED=1
+fi
+
 # release.sh must refuse to pack a runtime older than its MIN_RUNTIME and must not fall back to npm install.
 if ! grep -q '^MIN_RUNTIME="10\.0\.[0-9]*"$' "$ROOT/release.sh" ||
    grep -q 'npm --prefix .* install' "$ROOT/release.sh" "$ROOT/build-release.sh"; then

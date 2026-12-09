@@ -14,6 +14,10 @@ Walis 幫你跑建置腳本、留下日誌、出事的時候通知你。不需�
 
 ---
 
+## v1.2.0 新功能
+
+總覽與建置詳細頁現在可以逐步查看管線進度，並自動捲動到執行中的步驟。建置日誌用顏色區分時間戳記、警告與錯誤。管理介面首次開啟時使用深色主題，之後會記住你的選擇。
+
 ## 為什麼還要一套 CI
 
 | | Jenkins | Woodpecker | Walis |
@@ -28,14 +32,13 @@ Walis 針對的是「Jenkins 太重、cron 又不夠」的情況：幾台機器�
 
 ## 安裝
 
-全新安裝第一次就能用：從任何一台機器用 HTTP 開啟、建立第一位管理員、執行建置。
-從其他機器設定時，要輸入伺服器啟動時印出的設定碼。[docs/self-hosting.zh-TW.md](docs/self-hosting.zh-TW.md)
-說明設定碼在哪裡，以及開放給可信任網路以外的人之前該收緊的設定（HTTPS、主機名稱、建置隔離）。
+在 Production 環境建立第一位管理員時，即使從伺服器本機連線，也需要輸入設定碼。首次設定、HTTPS 與建置隔離請參閱[自行架設指南](docs/self-hosting.zh-TW.md)。
 
 ### 一行安裝
 
 ```bash
-curl -fsSL https://walis.io/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/walisayu/walis/v1.2.0/deploy/get-walis.sh | sh -s -- \
+  --version v1.2.0 --base-url https://github.com/walisayu/walis/releases/download/v1.2.0
 ```
 
 它會判斷平台、下載對應的發行檔、先驗 `SHA256SUMS.txt` 的 Ed25519 簽章（見[驗證下載](#驗證下載)）、
@@ -43,7 +46,8 @@ curl -fsSL https://walis.io/install.sh | sh
 要把某台機器當建置機（例如 Raspberry Pi），改裝執行器並註冊成服務：
 
 ```bash
-curl -fsSL https://walis.io/install.sh | sudo sh -s -- \
+curl -fsSL https://raw.githubusercontent.com/walisayu/walis/v1.2.0/deploy/get-walis.sh | sudo sh -s -- \
+  --version v1.2.0 --base-url https://github.com/walisayu/walis/releases/download/v1.2.0 \
   --runner --service --server http://walis.internal:11120 --name pi-01 --token <金鑰>
 ```
 

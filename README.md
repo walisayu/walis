@@ -15,6 +15,10 @@ the release is a single self-contained binary with the web UI baked in. It can e
 
 ---
 
+## New in v1.2.0
+
+The dashboard and build details now show each pipeline step and highlight the one running. Build logs distinguish timestamps, warnings and errors. The admin UI starts in dark mode and remembers your theme preference.
+
 ## Why another CI server
 
 | | Jenkins | Woodpecker | Walis |
@@ -29,15 +33,13 @@ machines, a handful of jobs, and someone who wants to see what actually ran.
 
 ## Install
 
-A fresh install works the first time: open it from any machine over plain HTTP, create the first
-administrator, run a build. Setting up from another machine asks for the setup code the server
-prints when it starts. [docs/self-hosting.md](docs/self-hosting.md) covers that, and what to
-tighten — HTTPS, host names, build isolation — before more than a trusted network can reach it.
+In Production, creating the first administrator requires the setup code, including when you connect from the server itself. See [Self-hosting](docs/self-hosting.md) for initial setup, HTTPS and build isolation.
 
 ### One line
 
 ```bash
-curl -fsSL https://walis.io/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/walisayu/walis/v1.2.0/deploy/get-walis.sh | sh -s -- \
+  --version v1.2.0 --base-url https://github.com/walisayu/walis/releases/download/v1.2.0
 ```
 
 It detects the platform, downloads the matching release, verifies the Ed25519 signature on
@@ -46,7 +48,8 @@ and installs it. For a build agent — a Raspberry Pi, say — install the runne
 register it as a service:
 
 ```bash
-curl -fsSL https://walis.io/install.sh | sudo sh -s -- \
+curl -fsSL https://raw.githubusercontent.com/walisayu/walis/v1.2.0/deploy/get-walis.sh | sudo sh -s -- \
+  --version v1.2.0 --base-url https://github.com/walisayu/walis/releases/download/v1.2.0 \
   --runner --service --server http://walis.internal:11120 --name pi-01 --token <key>
 ```
 
@@ -96,7 +99,7 @@ The public key is [`deploy/release-signing.pub`](deploy/release-signing.pub). It
 fingerprint (of the DER-encoded key) is:
 
 ```
-2cecab2e647ee5e43c5f80a74961196af50d0eb195fb2a8563a96aade5aebbbf
+5b583fdf70f18bdffd24293996d7f91e5f71eb87d565429aef554f27b9b60d70
 ```
 
 ```bash
@@ -108,9 +111,18 @@ sha256sum -c --ignore-missing SHA256SUMS.txt      # shasum -a 256 -c on macOS
 ```
 
 The archive, its checksum and the signature come from the same server, so without the
-signature a replaced release could ship a matching `SHA256SUMS.txt`. The key is held offline by
-the maintainer; a change of key will be announced in the changelog and in a release signed by the
-previous key.
+signature a replaced release could ship a matching `SHA256SUMS.txt`. The private key is kept in the maintainer's OS keychain and accessed through keymitt.
+
+**Signing-key replacement in v1.1.2 (2026-11-03):** the previous private key was lost. This
+replacement cannot be cross-signed with the previous key. Confirm the new fingerprint above
+against the [official installation guide](https://walis.io/guide/installation), then download a
+fresh installer; a saved older installer cannot verify v1.1.2 or later. Do not bypass signature
+verification to upgrade.
+
+The [legacy public key](deploy/release-signing-legacy.pub), with SHA-256 fingerprint
+`2cecab2e647ee5e43c5f80a74961196af50d0eb195fb2a8563a96aade5aebbbf`, remains available only to verify
+the unchanged v1.0.2, v1.0.3, v1.1.0 and v1.1.1 artifacts. The updated installer accepts that key
+only for those explicit versions, never for signed latest-version metadata.
 
 To build the archives yourself:
 

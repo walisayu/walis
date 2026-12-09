@@ -5,7 +5,7 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <!-- The major.minor version is changed by hand; the third number is filled in at build time from the git commit count (see WalisSourceRevision). -->
-        <VersionPrefix>1.1</VersionPrefix>
+        <VersionPrefix>1.2</VersionPrefix>
         <RuntimeIdentifiers>$(WalisReleaseRuntimeIdentifiers)</RuntimeIdentifiers>
     </PropertyGroup>
 

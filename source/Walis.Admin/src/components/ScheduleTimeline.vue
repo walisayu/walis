@@ -372,7 +372,7 @@ defineExpose({ load })
 }
 
 .tl-planned {
-  background: rgba(var(--cui-primary-rgb), .25);
+  background: var(--accent-soft);
   border-color: var(--cui-primary);
   border-style: dashed;
 }
@@ -391,9 +391,9 @@ defineExpose({ load })
 
 .tl-status-succeeded { background: var(--cui-success); }
 .tl-status-failed { background: var(--cui-danger); }
-.tl-status-running { background: var(--cui-warning); }
+.tl-status-running { background: var(--accent); }
 .tl-status-queued { background: var(--cui-secondary); }
-.tl-status-canceled { background: var(--cui-secondary); opacity: .6; }
+.tl-status-canceled { background: var(--warn); }
 
 .tl-block.tl-build:hover {
   filter: brightness(1.1);
@@ -424,6 +424,6 @@ defineExpose({ load })
   border-style: dashed;
 }
 
-.tl-legend.tl-planned { border-color: var(--cui-primary); background: rgba(var(--cui-primary-rgb), .25); }
+.tl-legend.tl-planned { border-color: var(--cui-primary); background: var(--accent-soft); }
 .tl-legend.tl-missed { border-color: var(--cui-border-color); background: transparent; }
 </style>

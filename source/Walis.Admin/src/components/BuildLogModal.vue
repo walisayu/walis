@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PipelinePulse from './PipelinePulse.vue'
+import TerminalLines from './TerminalLines.vue'
+import TerminalHeader from './TerminalHeader.vue'
 import StatusBadge from './StatusBadge.vue'
 import AiAnswerModal from './AiAnswerModal.vue'
 import { ApiError, api } from '../services/api'
@@ -250,6 +253,7 @@ async function copy(): Promise<void> {
           <CSpinner size="sm" />{{ t('執行中，輸出會即時更新') }}
         </span>
       </div>
+      <PipelinePulse v-if="steps.length" :steps="steps" class="mb-3" />
       <template v-if="showSteps">
         <div class="d-flex flex-column gap-2">
           <div v-for="step in steps" :key="step.id" class="border rounded">
@@ -276,10 +280,12 @@ async function copy(): Promise<void> {
                 <CBadge :color="stepColors[step.status]">{{ t(stepLabels[step.status]) }}</CBadge>
               </span>
             </button>
-            <pre
-              v-if="expanded.has(step.id)"
-              class="bg-dark text-white rounded-bottom p-3 mb-0 build-log"
-            ><code>{{ step.log || t('（這一步還沒有輸出）') }}</code></pre>
+            <div v-if="expanded.has(step.id)" class="term">
+              <TerminalHeader />
+              <pre
+              class="term-b mb-0 build-log"
+            ><TerminalLines :log="step.log || t('（這一步還沒有輸出）')" /></pre>
+            </div>
             <table
               v-if="expanded.has(step.id) && Object.keys(step.outputs ?? {}).length"
               class="table table-sm table-borderless small font-monospace mb-0 border-top"
@@ -296,12 +302,14 @@ async function copy(): Promise<void> {
         </div>
       </template>
 
-      <pre
-        v-else
+      <div v-else class="term">
+        <TerminalHeader />
+        <pre
         ref="logElement"
-        class="bg-dark text-white rounded p-3 mb-0 build-log"
+        class="term-b mb-0 build-log"
         @scroll="onScroll"
-      ><code>{{ current?.log }}</code></pre>
+      ><TerminalLines :log="current?.log ?? ''" /></pre>
+      </div>
 
       <template v-if="artifacts.length">
         <h6 class="mt-4 mb-2">{{ t('產出檔案') }}</h6>

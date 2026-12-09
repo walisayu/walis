@@ -316,16 +316,40 @@ async function removeApiKey(key: ApiKey): Promise<void> {
 }
 
 async function copyToken(): Promise<void> {
-  if (!issuedToken.value) {
-    return
+  const token = issuedToken.value
+  if (!token) return
+
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(token)
+      toasts.success(t('金鑰已複製到剪貼簿'))
+      return
+    } catch {
+      // Some browsers allow the copy event even when the Clipboard API is denied.
+    }
   }
 
-  try {
-    await navigator.clipboard.writeText(issuedToken.value)
-    toasts.success(t('金鑰已複製到剪貼簿'))
-  } catch {
-    toasts.error(t('瀏覽器不允許存取剪貼簿。'))
+  // HTTP pages may only expose the legacy copy event. Keep the visible field masked.
+  let copied = false
+  const onCopy = (event: ClipboardEvent): void => {
+    if (!event.clipboardData) return
+    event.clipboardData.setData('text/plain', token)
+    event.preventDefault()
+    copied = true
   }
+
+  document.addEventListener('copy', onCopy)
+  try {
+    if (document.execCommand('copy') && copied) {
+      toasts.success(t('金鑰已複製到剪貼簿'))
+      return
+    }
+  } catch {
+    // Report failure below if the browser also blocks the fallback.
+  } finally {
+    document.removeEventListener('copy', onCopy)
+  }
+  toasts.error(t('瀏覽器不允許存取剪貼簿。'))
 }
 
 onMounted(async () => {

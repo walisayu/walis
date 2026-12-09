@@ -625,7 +625,7 @@ public sealed class SecurityRepository(IDbConnectionFactory connectionFactory, I
         return await connection.QuerySingleOrDefaultAsync<AuthSession>(new CommandDefinition(
             $"""
              SELECT @PresentedToken AS Token, s.UserId, s.CreatedAt, s.ExpiresAt, s.IsBearer, u.Username, u.DisplayName, u.Role,
-                    CASE WHEN u.TotpSecret IS NOT NULL AND TRIM(u.TotpSecret) <> '' AND u.TotpEnabledAt IS NOT NULL
+                    CASE WHEN u.TotpEnabledAt IS NOT NULL
                          THEN 1 ELSE 0 END AS HasOtp
              FROM Sessions s
              INNER JOIN Users u ON u.Id = s.UserId

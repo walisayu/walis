@@ -8,7 +8,7 @@ const mode = ref<ThemeMode>(readStored())
 
 function readStored(): ThemeMode {
   const stored = localStorage.getItem(STORAGE_KEY)
-  return stored === 'light' || stored === 'dark' || stored === 'auto' ? stored : 'auto'
+  return stored === 'light' || stored === 'dark' || stored === 'auto' ? stored : 'dark'
 }
 
 function apply(value: ThemeMode): void {

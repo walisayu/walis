@@ -5,6 +5,10 @@ import PageTabs from '../components/PageTabs.vue'
 import { useRouter } from 'vue-router'
 import BuildLogModal from '../components/BuildLogModal.vue'
 import PageActions from '../components/PageActions.vue'
+import KpiCard from '../components/KpiCard.vue'
+import PipelinePulse from '../components/PipelinePulse.vue'
+import MetricRing from '../components/MetricRing.vue'
+import { api } from '../services/api'
 import SparkChart from '../components/SparkChart.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import TrendChart from '../components/TrendChart.vue'
@@ -46,12 +50,26 @@ const topJobs = computed(() =>
   [...(summary.value?.jobs ?? [])].sort((left, right) => right.totalBuilds - left.totalBuilds).slice(0, 6)
 )
 
+const pulseBuild = ref<Build | null>(null)
+let pulseRevision = 0
+
 async function refresh(): Promise<void> {
+  const revision = ++pulseRevision
   await dashboard.load()
+  if (revision !== pulseRevision) return
+  const today = new Date().toDateString()
+  const recent = (summary.value?.recentBuilds ?? []).filter(build =>
+    new Date(build.startedAt ?? build.queuedAt).toDateString() === today || build.status === 'Running')
+  const target = recent.find(build => build.status === 'Running') ?? recent[0]
+  if (pulseBuild.value?.id !== target?.id) pulseBuild.value = null
+  if (!target) return
+  if (pulseBuild.value && pulseBuild.value.status === target.status && !['Running', 'Queued'].includes(target.status)) return
+  const detail = await api.build(target.id).catch(() => null)
+  if (revision === pulseRevision) pulseBuild.value = detail ?? target
 }
 
-onMounted(async () => {
-  await refresh()
+onMounted(() => {
+  void refresh()
   timer = window.setInterval(() => {
     if ((summary.value?.runningBuilds ?? 0) > 0 || (summary.value?.queuedBuilds ?? 0) > 0) {
       void refresh()
@@ -59,7 +77,10 @@ onMounted(async () => {
   }, 5_000)
 })
 
-onBeforeUnmount(() => window.clearInterval(timer))
+onBeforeUnmount(() => {
+  ++pulseRevision
+  window.clearInterval(timer)
+})
 </script>
 
 <template>
@@ -82,10 +103,10 @@ onBeforeUnmount(() => window.clearInterval(timer))
         <CCardBody>
     <CRow class="g-4 mb-4">
       <CCol :sm="6" :xl="3">
-        <CWidgetStatsA color="primary" :value="String(summary.enabledJobs)" :title="t('啟用中的任務')">
+        <KpiCard color="blue" :value="String(summary.enabledJobs)" :title="t('啟用中的任務')">
           <template #action>
             <CDropdown placement="bottom-end">
-              <CDropdownToggle color="transparent" class="text-white p-0" :caret="false">
+              <CDropdownToggle color="transparent" class="text-body-secondary p-0" :caret="false">
                 <CIcon icon="cil-options" />
               </CDropdownToggle>
               <CDropdownMenu>
@@ -97,14 +118,14 @@ onBeforeUnmount(() => window.clearInterval(timer))
           <template #chart>
             <SparkChart :values="trendTotals" />
           </template>
-        </CWidgetStatsA>
+        </KpiCard>
       </CCol>
 
       <CCol :sm="6" :xl="3">
-        <CWidgetStatsA color="info" :value="`${summary.successRateLast7Days}%`" :title="t('近 7 日成功率')">
+        <KpiCard color="green" :value="`${summary.successRateLast7Days}%`" :title="t('近 7 日成功率')">
           <template #action>
             <CDropdown placement="bottom-end">
-              <CDropdownToggle color="transparent" class="text-white p-0" :caret="false">
+              <CDropdownToggle color="transparent" class="text-body-secondary p-0" :caret="false">
                 <CIcon icon="cil-options" />
               </CDropdownToggle>
               <CDropdownMenu>
@@ -113,16 +134,19 @@ onBeforeUnmount(() => window.clearInterval(timer))
             </CDropdown>
           </template>
           <template #chart>
-            <SparkChart :values="trendSucceeded" />
+            <div class="d-flex align-items-center gap-2">
+              <MetricRing :value="summary.successRateLast7Days" color="var(--ok)" />
+              <SparkChart class="flex-grow-1" style="min-width: 0" tone="--ok" :values="trendSucceeded" />
+            </div>
           </template>
-        </CWidgetStatsA>
+        </KpiCard>
       </CCol>
 
       <CCol :sm="6" :xl="3">
-        <CWidgetStatsA color="warning" :value="String(summary.runningBuilds)" :title="t('目前執行中')">
+        <KpiCard color="blue" :value="String(summary.runningBuilds)" :title="t('目前執行中')">
           <template #action>
             <CDropdown placement="bottom-end">
-              <CDropdownToggle color="transparent" class="text-white p-0" :caret="false">
+              <CDropdownToggle color="transparent" class="text-body-secondary p-0" :caret="false">
                 <CIcon icon="cil-options" />
               </CDropdownToggle>
               <CDropdownMenu>
@@ -134,14 +158,14 @@ onBeforeUnmount(() => window.clearInterval(timer))
           <template #chart>
             <SparkChart :values="runningSeries" fill />
           </template>
-        </CWidgetStatsA>
+        </KpiCard>
       </CCol>
 
       <CCol :sm="6" :xl="3">
-        <CWidgetStatsA color="danger" :value="String(summary.failuresLast7Days)" :title="t('近 7 日失敗次數')">
+        <KpiCard color="red" :value="String(summary.failuresLast7Days)" :title="t('近 7 日失敗次數')">
           <template #action>
             <CDropdown placement="bottom-end">
-              <CDropdownToggle color="transparent" class="text-white p-0" :caret="false">
+              <CDropdownToggle color="transparent" class="text-body-secondary p-0" :caret="false">
                 <CIcon icon="cil-options" />
               </CDropdownToggle>
               <CDropdownMenu>
@@ -151,12 +175,21 @@ onBeforeUnmount(() => window.clearInterval(timer))
             </CDropdown>
           </template>
           <template #chart>
-            <SparkChart :values="trendFailed" kind="bar" />
+            <SparkChart tone="--bad" :values="trendFailed" kind="bar" />
           </template>
-        </CWidgetStatsA>
+        </KpiCard>
       </CCol>
     </CRow>
         </CCardBody>
+      <CCardBody>
+        <h4 class="card-title">{{ t('今日建置脈動') }}</h4>
+        <template v-if="pulseBuild">
+          <div class="small text-body-secondary mb-2">#{{ pulseBuild.number }} · {{ pulseBuild.jobName }}</div>
+          <PipelinePulse v-if="pulseBuild.steps?.length" :steps="pulseBuild.steps" />
+          <StatusBadge v-else :status="pulseBuild.status" />
+        </template>
+        <p v-else class="small text-body-secondary">{{ t('尚未有建置紀錄。') }}</p>
+      </CCardBody>
       <CCardBody>
         <h4 class="card-title mb-0">{{ t('建置趨勢') }}</h4>
         <div class="small text-body-secondary">{{ t('最近 7 天') }}</div>
@@ -182,7 +215,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
           <CCol>
             <div class="text-body-secondary">{{ t('執行器使用率') }}</div>
             <div class="fw-semibold text-truncate">{{ runnerUsage }}%</div>
-            <CProgress class="progress-thin mt-2" :value="runnerUsage" />
+            <MetricRing :value="runnerUsage" />
           </CCol>
         </CRow>
       </CCardFooter>
@@ -228,7 +261,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
         </CCardBody>
       </template>
       <template #activity>
-        <CListGroup flush>
+        <CListGroup class="activity-track" flush>
           <CListGroupItem v-for="(item, index) in summary.activity" :key="index" class="d-flex align-items-start">
             <StatusBadge :status="item.kind" class="me-3 mt-1" />
             <div class="me-auto">

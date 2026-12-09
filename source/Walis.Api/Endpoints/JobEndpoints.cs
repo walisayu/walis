@@ -95,7 +95,16 @@ public static class JobEndpoints
             if (request.Name?.Length > 80)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["name"] = ["任務名稱不可超過 80 個字元。"] });
 
-            var result = JenkinsImporter.Import(request.Content, request.Name);
+            JenkinsImportResult result;
+            try
+            {
+                result = JenkinsImporter.Import(request.Content, request.Name);
+            }
+            catch (GroovyParseLimitException exception)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                    { ["content"] = [exception.Message] });
+            }
             return Results.Ok(new
             {
                 result.Format,

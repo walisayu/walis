@@ -3,8 +3,8 @@
 # Base images are pinned by digest so a rebuild gets exactly the layers that were reviewed; the tag is kept for readability only.
 # To bump: `docker buildx imagetools inspect mcr.microsoft.com/dotnet/sdk:10.0` (or curl the registry's manifest and read the
 # Docker-Content-Digest header) and replace the digest together with the version in the comment.
-# sdk:10.0 = 10.0.402 (runtime 10.0.13), resolved 2026-10-21
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:0d99ebf1ccad15037b5c98c9fe8979d6b8dbac23812feae2277a0b277b5c5ffa AS build
+# sdk:10.0 = 10.0.403 (runtime 10.0.14), resolved 2026-11-03
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:de4fe90a98845d75910b9769662465c84de1a934665c431279d1382b2bddc02b AS build
 WORKDIR /src
 
 # The build context is the repository root (docker build -f source/Dockerfile .): global.json pins the SDK, nuget.config
@@ -22,14 +22,15 @@ COPY source/Walis.Core/ source/Walis.Core/
 FROM build AS api-publish
 RUN dotnet publish source/Walis.Api/Walis.Api.csproj -c Release -o /out/api --no-restore
 
-# aspnet:10.0 = 10.0.13, resolved 2026-10-21
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:d5633778c754e89a386882eddf8dbee6942447a8a4b8267c19cf1e1158d0b0ac AS api
+# aspnet:10.0 = 10.0.14, resolved 2026-11-03
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:de0ee358cdd672f7017a003bed21e9ac9ed48a27c922a59b18175b6e82fa7fee AS api
 USER root
 # Walis runs user-written build scripts inside the container, so the runtime needs the common CI tools:
 # the built-in actions use git/ssh/rsync/zip/curl directly, and bash is the default shell for scripts.
+# Explicit zlib installation also upgrades the copy inherited from the base image.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        bash ca-certificates curl git openssh-client rsync unzip zip \
+        bash ca-certificates curl git openssh-client rsync unzip zip zlib1g \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

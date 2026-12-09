@@ -339,9 +339,15 @@ public sealed class BuildIsolationPolicy(DataDirectory data, IHostEnvironment en
     ///     isolation page, so it starts fail closed; development, tests and loopback-only servers keep the convenient default.
     ///     Settings already stored are never changed by this.
     /// </summary>
-    public static bool AllowsUnisolatedBuildsByDefault(bool isProduction, string? listeningUrls)
+    public static bool AllowsUnisolatedBuildsByDefault(
+        bool isProduction, string? listeningUrls, string? httpPorts = null, string? httpsPorts = null)
     {
-        return !(isProduction && ListensOnNonLoopback(listeningUrls));
+        if (!isProduction) return true;
+
+        // Explicit URLs override HTTP_PORTS/HTTPS_PORTS. Port-only bindings listen on all interfaces.
+        if (!string.IsNullOrEmpty(listeningUrls)) return !ListensOnNonLoopback(listeningUrls);
+
+        return string.IsNullOrWhiteSpace(httpPorts) && string.IsNullOrWhiteSpace(httpsPorts);
     }
 
     /// <summary>

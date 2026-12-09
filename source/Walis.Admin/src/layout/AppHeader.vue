@@ -95,7 +95,7 @@ function changeLocale(code: string): void {
 </script>
 
 <template>
-  <CHeader position="sticky" class="p-0 mb-4">
+  <CHeader position="sticky" class="midnight-header p-0 mb-4">
     <CContainer fluid class="border-bottom px-4">
       <!-- Collapsing is done by the sidebar's own hamburger; this appears only while the sidebar is collapsed, to bring the menu back. -->
       <CHeaderToggler

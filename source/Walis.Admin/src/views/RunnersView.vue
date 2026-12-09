@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import MetricRing from '../components/MetricRing.vue'
 import { useI18n } from 'vue-i18n'
 import TablePagination from '../components/TablePagination.vue'
 import { usePagedRows } from '../composables/usePagedRows'
@@ -48,9 +49,9 @@ const form = reactive<RunnerInput>({
 
 const statusColors: Record<string, string> = {
   Idle: 'success',
-  Busy: 'warning',
-  Paused: 'info',
-  Offline: 'secondary'
+  Busy: 'info',
+  Paused: 'warning',
+  Offline: 'danger'
 }
 
 const statusLabels: Record<string, string> = {
@@ -176,7 +177,7 @@ const runnerPage = usePagedRows(() => runners.items)
       <CCard class="h-100">
         <CCardBody>
           <div class="d-flex align-items-center mb-3">
-            <CAvatar color="secondary" size="md" class="me-3"><CIcon icon="cil-terminal" size="lg" /></CAvatar>
+            <MetricRing class="me-3" :value="runner.totalSlots ? runner.usedSlots / runner.totalSlots * 100 : 0" />
             <div class="me-auto">
               <div class="fw-semibold">
                 {{ runner.name }}
